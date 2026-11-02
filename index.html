@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>botrotics</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0d0f1a;color:#e2e8f0;font-family:'Segoe UI',system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+  header{background:#111827;border-bottom:2px solid #2563eb;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-shrink:0}
+  .logo{font-size:1.2rem;font-weight:800;color:#3b82f6;letter-spacing:-0.5px;white-space:nowrap}
+  .logo span{color:#a78bfa}
+  .divider{width:1px;height:20px;background:#374151;margin:0 2px}
+  input{background:#1e2433;border:1px solid #374151;color:#e2e8f0;padding:7px 11px;border-radius:6px;font-size:0.85rem;transition:border .2s}
+  input:focus{outline:none;border-color:#3b82f6}
+  input::placeholder{color:#6b7280}
+  #apiKey{display:none}
+  #teamNum{width:90px}
+  #yearInput{width:75px}
+  #eventCode{width:150px}
+  button{background:#2563eb;color:#fff;border:none;padding:7px 16px;border-radius:6px;cursor:pointer;font-size:0.85rem;font-weight:700;letter-spacing:.3px;transition:background .2s}
+  button:hover{background:#1d4ed8}
+  button:active{transform:scale(.98)}
+  button.btn-event{background:#7c3aed}
+  button.btn-event:hover{background:#6d28d9}
+  #statusMsg{font-size:0.8rem;margin-left:4px}
+
+  .main{display:grid;grid-template-columns:260px 1fr 400px;gap:0;flex:1;overflow:hidden}
+
+  /* LEFT */
+  .left{overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;border-right:1px solid #1f2937}
+  .event-card{background:#111827;border:1px solid #1f2937;border-radius:8px;padding:12px;transition:border-color .2s}
+  .event-card:hover{border-color:#2563eb33}
+  .ev-name{font-size:0.8rem;font-weight:700;color:#60a5fa;margin-bottom:8px;line-height:1.3}
+  .ev-date{font-size:0.7rem;color:#4b5563;margin-bottom:6px}
+  .stat-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid #1f2937}
+  .stat-row:last-child{border:none}
+  .stat-label{font-size:0.72rem;color:#6b7280}
+  .stat-val{font-size:0.75rem;font-weight:600;color:#d1d5db;text-align:right;max-width:55%}
+  .badge{display:inline-block;padding:1px 6px;border-radius:4px;font-size:0.68rem;font-weight:700}
+  .badge-gold{background:#92400e33;color:#fbbf24;border:1px solid #92400e}
+  .badge-silver{background:#1e3a5f33;color:#93c5fd;border:1px solid #1e3a5f}
+  .badge-green{background:#052e1633;color:#4ade80;border:1px solid #052e16}
+  .badge-gray{background:#1f293733;color:#9ca3af;border:1px solid #374151}
+  .badge-purple{background:#2e1065;color:#c4b5fd;border:1px solid #4c1d95}
+
+  /* CENTER */
+  .center{overflow-y:auto;padding:16px;display:flex;flex-direction:column;align-items:center;gap:14px}
+  .robot-wrap{width:100%;display:flex;justify-content:center}
+  .robot-img{max-width:100%;max-height:300px;object-fit:contain;border-radius:10px;border:1px solid #1f2937;background:#111827}
+  .no-img{width:100%;max-width:460px;height:260px;background:#111827;border:2px dashed #1f2937;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#374151}
+  .no-img span{font-size:2.5rem}
+  .no-img p{font-size:0.8rem}
+  .epa-card{background:#111827;border:1px solid #1f2937;border-radius:10px;padding:16px 24px;width:100%;max-width:460px}
+  .epa-title{font-size:0.72rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;text-align:center}
+  .epa-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;text-align:center}
+  .epa-item .val{font-size:1.6rem;font-weight:800;line-height:1}
+  .epa-item .lbl{font-size:0.68rem;color:#6b7280;margin-top:4px}
+  .epa-blue{color:#3b82f6}
+  .epa-purple{color:#a78bfa}
+  .epa-green{color:#34d399}
+  .team-banner{background:linear-gradient(135deg,#1e3a5f,#1e1b4b);border:1px solid #2563eb44;border-radius:10px;padding:14px 20px;width:100%;max-width:460px;text-align:center}
+  .team-num{font-size:2rem;font-weight:900;color:#60a5fa}
+  .team-name{font-size:0.85rem;color:#94a3b8;margin-top:2px}
+
+  /* RIGHT */
+  .right{overflow-y:auto;border-left:1px solid #1f2937;display:flex;flex-direction:column;gap:0}
+  .video-card{border-bottom:1px solid #1f2937}
+  .video-header{padding:10px 14px;display:flex;align-items:center;justify-content:space-between}
+  .video-header .vtitle{font-size:0.82rem;font-weight:700}
+  .video-header .vscore{font-size:0.75rem;font-weight:600;padding:2px 8px;border-radius:4px}
+  .high-header{background:#052e1615}
+  .vtitle-high{color:#4ade80}
+  .vscore-high{background:#052e16;color:#4ade80}
+  .low-header{background:#450a0a15}
+  .vtitle-low{color:#f87171}
+  .vscore-low{background:#450a0a;color:#f87171}
+  .video-details{font-size:0.7rem;color:#6b7280;padding:0 14px 8px}
+  .yt-thumb-wrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;cursor:pointer;display:block;overflow:hidden}
+  .yt-thumb-wrap img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .2s}
+  .yt-thumb-wrap:hover img{opacity:.8}
+  .yt-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;background:#ff0000cc;border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:none}
+  .yt-play::after{content:'';border-style:solid;border-width:14px 0 14px 26px;border-color:transparent transparent transparent #fff;margin-left:4px}
+  .no-video{padding:30px;text-align:center;color:#374151;font-size:0.8rem}
+  .no-video span{font-size:2rem;display:block;margin-bottom:6px}
+
+  /* EVENT MODE (many-team view) */
+  .event-main{display:none;flex:1;overflow-y:auto;padding:16px}
+  .event-main-inner{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-content:start;align-items:stretch}
+  .event-title-row{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+  .event-title-row .et-name{font-size:0.95rem;font-weight:800;color:#93c5fd}
+  .event-title-row .et-meta{font-size:0.75rem;color:#6b7280}
+  .rank-fallback-note{grid-column:1/-1;background:#45200a33;border:1px solid #92400e55;color:#fbbf24;font-size:0.78rem;padding:8px 12px;border-radius:8px;margin-bottom:2px}
+  .ebot-card{background:#111827;border:1px solid #1f2937;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;position:relative;transition:border-color .2s}
+  .ebot-card:hover{border-color:#2563eb33}
+  .ebot-rankbadge{position:absolute;top:8px;right:8px;background:#2563eb;color:#fff;font-size:0.68rem;font-weight:800;padding:2px 8px;border-radius:12px;z-index:1}
+  .ebot-img-wrap{width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:#0d0f1a;display:flex;align-items:center;justify-content:center}
+  .ebot-img-wrap img{width:100%;height:100%;object-fit:contain}
+  .ebot-noimg{color:#374151;font-size:1.6rem}
+  .ebot-team{font-size:0.95rem;font-weight:800;color:#60a5fa}
+  .ebot-name{font-size:0.72rem;color:#94a3b8;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ebot-epa{font-size:1.3rem;font-weight:800;color:#3b82f6;line-height:1}
+  .ebot-epa-lbl{font-size:0.65rem;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+  .ebot-stats{display:flex;flex-direction:column;gap:0;margin-top:2px}
+  .ebot-scorerow{display:flex;gap:6px;margin-top:2px}
+  .ebot-score-box{flex:1;background:#0d0f1a;border:1px solid #1f2937;border-radius:6px;padding:6px 4px;text-align:center}
+  .ebot-score-box .sv{font-size:1.05rem;font-weight:800;line-height:1}
+  .ebot-score-box.high .sv{color:#4ade80}
+  .ebot-score-box.low .sv{color:#f87171}
+  .ebot-score-box.empty .sv{color:#374151}
+  .ebot-score-box .sl{font-size:0.6rem;color:#6b7280;text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+  .ebot-comps{display:flex;flex-direction:column;gap:5px;border-top:1px solid #1f2937;padding-top:7px;margin-top:2px}
+  .ebot-comps-lbl{font-size:0.62rem;color:#4b5563;text-transform:uppercase;letter-spacing:.5px;margin-bottom:1px}
+  .ebot-comp-row{background:#0d0f1a;border:1px solid #1f2937;border-radius:6px;padding:6px 8px;display:flex;flex-direction:column;gap:3px;flex-shrink:0}
+  .ebot-comp-name{font-size:0.68rem;font-weight:700;color:#60a5fa;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ebot-comp-stats{display:flex;align-items:center;gap:5px;font-size:0.64rem;flex-wrap:wrap}
+  .ebot-comp-stats .csv{color:#9ca3af;font-weight:600}
+  .ebot-comp-empty{color:#374151;font-size:0.68rem;text-align:center;padding:10px 0}
+
+  /* PLACEHOLDERS & UTILS */
+  .placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#374151;gap:8px;text-align:center;padding:20px}
+  .placeholder span{font-size:3rem}
+  .placeholder p{font-size:0.85rem;line-height:1.5}
+  .loading-text{color:#4b5563;font-size:0.82rem;text-align:center;padding:20px;animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+  .err{color:#f87171}
+  .ok{color:#4ade80}
+
+  ::-webkit-scrollbar{width:4px}
+  ::-webkit-scrollbar-track{background:#0d0f1a}
+  ::-webkit-scrollbar-thumb{background:#1f2937;border-radius:2px}
+  ::-webkit-scrollbar-thumb:hover{background:#374151}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡ botrotics</div>
+  <input type="password" id="apiKey" placeholder="TBA API Key" autocomplete="off" />
+  <input type="number" id="teamNum" placeholder="Team #" min="1" max="99999" />
+  <input type="number" id="yearInput" placeholder="Year" value="2026" min="2010" max="2030" />
+  <button onclick="scout()">Scout →</button>
+  <div class="divider"></div>
+  <input type="text" id="eventCode" placeholder="Event Code (e.g. 2026mitry)" autocomplete="off" />
+  <button class="btn-event" onclick="scoutEvent()">Scout Event →</button>
+  <span id="statusMsg"></span>
+</header>
+
+<div class="main" id="teamMain">
+  <div class="left" id="leftCol">
+    <div class="placeholder">
+      <span>🏆</span>
+      <p>Event cards will<br>appear here</p>
+    </div>
+  </div>
+  <div class="center" id="centerCol">
+    <div class="placeholder" style="height:100%">
+      <span>🤖</span>
+      <p>Enter a team number and year<br>to begin scouting</p>
+      <p style="font-size:0.72rem;color:#374151;margin-top:4px">Or enter an event code on the right to scout the whole event</p>
+    </div>
+  </div>
+  <div class="right" id="rightCol">
+    <div class="placeholder" style="height:100%">
+      <span>🎬</span>
+      <p>Match videos will<br>appear here</p>
+    </div>
+  </div>
+</div>
+
+<div class="event-main" id="eventMain">
+  <div class="event-main-inner" id="eventGrid">
+    <div class="placeholder" style="grid-column:1/-1"><span>🏟️</span><p>Enter an event code above to scout<br>every team at that competition</p></div>
+  </div>
+</div>
+
+<script>
+const TBA_BASE = 'https://www.thebluealliance.com/api/v3';
+const SB_BASE  = 'https://api.statbotics.io/v3';
+const TBA_KEY  = 'hZmO0kZwiUmd8n3iWoUGsJAOXflkHmXcbulCtvSi6JMXG8XzQf0zaIiR5nSFLeW4';
+
+async function tba(path, key) {
+  const r = await fetch(TBA_BASE + path, { headers: { 'X-TBA-Auth-Key': key } });
+  if (!r.ok) throw new Error(`TBA error ${r.status} on ${path}`);
+  return r.json();
+}
+
+async function statbotics(path) {
+  const r = await fetch(SB_BASE + path);
+  if (!r.ok) return null;
+  return r.json();
+}
+
+function setStatus(msg, isErr = false) {
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg;
+  el.className = isErr ? 'err' : 'ok';
+}
+
+function loading(col, msg) {
+  document.getElementById(col).innerHTML = `<div class="loading-text">${msg}</div>`;
+}
+
+function showTeamMode() {
+  document.getElementById('teamMain').style.display = 'grid';
+  document.getElementById('eventMain').style.display = 'none';
+}
+
+function showEventMode() {
+  document.getElementById('teamMain').style.display = 'none';
+  document.getElementById('eventMain').style.display = 'block';
+}
+
+function compLevelLabel(level, num, setNum) {
+  const map = { qm:'Qual', ef:'EF', qf:'QF', sf:'SF', f:'Finals' };
+  if (level === 'f') return `Finals M${num}`;
+  return `${map[level]||level} ${num}` + (setNum > 1 && level!=='qm' ? ` Set ${setNum}` : '');
+}
+
+function getAllianceBadge(st) {
+  if (!st?.alliance) return '<span class="badge badge-gray">Not Selected</span>';
+  const { number, pick } = st.alliance;
+  const picks = ['Captain','1st Pick','2nd Pick','Backup','Backup 2'];
+  const label = `Alliance ${number} · ${picks[pick]??'Pick'}`;
+  return pick === 0
+    ? `<span class="badge badge-gold">${label}</span>`
+    : pick <= 2
+    ? `<span class="badge badge-silver">${label}</span>`
+    : `<span class="badge badge-gray">${label}</span>`;
+}
+
+function getPlayoffResult(st) {
+  if (!st?.playoff) return '<span class="badge badge-gray">Quals Only</span>';
+  const { level, status } = st.playoff;
+  const rec = st.playoff.record;
+  const recStr = rec ? `${rec.wins}-${rec.losses}${rec.ties?`-${rec.ties}`:''}` : '';
+  if (status === 'won' && level === 'f') return `<span class="badge badge-gold">🏆 Event Winner ${recStr}</span>`;
+  if (status === 'won') return `<span class="badge badge-green">Won ${compLevelLabel(level,'','')}</span>`;
+  const map = { ef:'Octo-Finals', qf:'Quarter-Finals', sf:'Semi-Finals', f:'Finals' };
+  return `<span class="badge badge-purple">Elim in ${map[level]||level} ${recStr}</span>`;
+}
+
+function getPlayoffRecord(st) {
+  if (!st?.playoff?.record) return '—';
+  const { wins, losses, ties } = st.playoff.record;
+  return `${wins}W-${losses}L${ties>0?`-${ties}T`:''}`;
+}
+
+async function scout() {
+  const team   = document.getElementById('teamNum').value.trim();
+  const year   = document.getElementById('yearInput').value.trim();
+
+  if (!team || !year) { setStatus('Fill in all fields', true); return; }
+
+  showTeamMode();
+  const teamKey = `frc${team}`;
+  setStatus('Loading…');
+
+  loading('leftCol',  'Fetching events…');
+  loading('centerCol','Fetching robot data…');
+  loading('rightCol', 'Fetching matches…');
+
+  // Parallel top-level fetches
+  const [eventsR, mediaR, matchesR, teamInfoR, epaR] = await Promise.allSettled([
+    tba(`/team/${teamKey}/events/${year}`, TBA_KEY),
+    tba(`/team/${teamKey}/media/${year}`,  TBA_KEY),
+    tba(`/team/${teamKey}/matches/${year}`, TBA_KEY),
+    tba(`/team/${teamKey}`, TBA_KEY),
+    statbotics(`/team_year/${team}/${year}`)
+  ]);
+
+  // ── CENTER ──────────────────────────────────────────────────────────────
+  const centerEl = document.getElementById('centerCol');
+  let centerHTML = '';
+
+  // Team banner
+  const info = teamInfoR.status === 'fulfilled' ? teamInfoR.value : null;
+  const nickname = info?.nickname ?? `Team ${team}`;
+  centerHTML += `<div class="team-banner"><div class="team-num">Team ${team}</div><div class="team-name">${nickname}</div></div>`;
+
+  // Robot photo
+  let imgHTML = '<div class="no-img"><span>📷</span><p>No robot photo on TBA</p></div>';
+  if (mediaR.status === 'fulfilled') {
+    const imgTypes = ['cdphotothread','imgur','grabcad','instagram-image'];
+    const imgs = mediaR.value.filter(m => imgTypes.includes(m.type));
+    // try direct_url first, then view_url
+    const best = imgs.find(m => m.direct_url) ?? imgs.find(m => m.view_url);
+    if (best) {
+      const src = best.direct_url ?? best.view_url;
+      imgHTML = `<div class="robot-wrap"><img class="robot-img" src="${src}" alt="Robot photo" onerror="this.closest('.robot-wrap').innerHTML='<div class=\\'no-img\\'><span>📷</span><p>Image failed to load</p></div>'" /></div>`;
+    }
+  }
+  centerHTML += imgHTML;
+
+  // EPA card
+  let epaHTML = '';
+  if (epaR.status === 'fulfilled' && epaR.value) {
+    const d = epaR.value;
+    const epaVal = d?.epa?.total_points?.mean ?? d?.epa?.mean ?? d?.total_epa ?? d?.epa_end ?? null;
+    const fmtEpa = epaVal != null ? parseFloat(epaVal).toFixed(1) : 'N/A';
+
+    epaHTML = `
+    <div class="epa-card">
+      <div class="epa-title">Statbotics EPA · ${year}</div>
+      <div class="epa-grid" style="grid-template-columns:1fr">
+        <div class="epa-item">
+          <div class="val epa-blue">${fmtEpa}</div>
+          <div class="lbl">EPA Score</div>
+        </div>
+      </div>
+    </div>`;
+  } else {
+    epaHTML = `<div class="epa-card" style="text-align:center;color:#4b5563;font-size:0.8rem;">EPA data unavailable from Statbotics</div>`;
+  }
+  centerHTML += epaHTML;
+  centerEl.innerHTML = centerHTML;
+
+  // ── LEFT: EVENTS ────────────────────────────────────────────────────────
+  const leftEl = document.getElementById('leftCol');
+  if (eventsR.status === 'fulfilled' && eventsR.value.length > 0) {
+    const evts = eventsR.value
+      .filter(e => e.event_type < 10) // exclude off-seasons unless only option
+      .sort((a,b) => new Date(a.start_date)-new Date(b.start_date));
+    const allEvts = evts.length ? evts : eventsR.value.sort((a,b) => new Date(a.start_date)-new Date(b.start_date));
+
+    const allStatuses = await Promise.all(
+      allEvts.map(ev => tba(`/team/${teamKey}/event/${ev.key}/status`, TBA_KEY).catch(()=>'ERR'))
+    );
+    // Drop events with no qualification rank (team attended for an award only),
+    // but keep everything if a status request failed so nothing vanishes by error.
+    const keep = allEvts.map((ev, i) => allStatuses[i] === 'ERR' || allStatuses[i]?.qual?.ranking?.rank != null);
+    const shownEvts = allEvts.filter((_, i) => keep[i]);
+    const statuses = allStatuses.filter((_, i) => keep[i]).map(s => s === 'ERR' ? null : s);
+
+    leftEl.innerHTML = shownEvts.map((ev, i) => {
+      const st = statuses[i];
+      const rank       = st?.qual?.ranking?.rank ?? '—';
+      const total      = st?.qual?.num_teams ?? '';
+      const rankStr    = total ? `${rank} / ${total}` : `${rank}`;
+      const allianceBadge   = getAllianceBadge(st);
+      const playoffResult   = getPlayoffResult(st);
+      const record          = getPlayoffRecord(st);
+
+      return `
+      <div class="event-card">
+        <div class="ev-name">${ev.short_name ?? ev.name}</div>
+        <div class="ev-date">${ev.start_date} · ${ev.city ?? ''}</div>
+        <div class="stat-row">
+          <span class="stat-label">Qual Rank</span>
+          <span class="stat-val">${rankStr}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Alliance</span>
+          <span class="stat-val">${allianceBadge}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Playoff Result</span>
+          <span class="stat-val">${playoffResult}</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Playoff Record</span>
+          <span class="stat-val">${record}</span>
+        </div>
+      </div>`;
+    }).join('');
+  } else {
+    leftEl.innerHTML = `<div class="placeholder" style="height:100%"><span>🏅</span><p>No events found for ${year}</p></div>`;
+  }
+
+  // ── RIGHT: VIDEOS ────────────────────────────────────────────────────────
+  const rightEl = document.getElementById('rightCol');
+  if (matchesR.status === 'fulfilled' && matchesR.value.length > 0) {
+    const scored = matchesR.value
+      .map(m => {
+        const side = m.alliances.red.team_keys.includes(teamKey) ? 'red' : 'blue';
+        return { ...m, side, teamScore: m.alliances[side].score };
+      })
+      .filter(m => m.teamScore > 0);
+
+    scored.sort((a,b) => b.teamScore - a.teamScore);
+
+    const withYT  = scored.filter(m => m.videos?.some(v=>v.type==='youtube'));
+    const highest = withYT[0] ?? null;
+    const lowest  = withYT.length > 1 ? withYT[withYT.length-1] : null;
+
+    const makeCard = (m, type) => {
+      const isHigh = type === 'high';
+      const hdrCls = isHigh ? 'high-header' : 'low-header';
+      const titCls = isHigh ? 'vtitle-high' : 'vtitle-low';
+      const scoCls = isHigh ? 'vscore-high' : 'vscore-low';
+      const icon   = isHigh ? '🟢 Highest Scoring Match' : '🔴 Lowest Scoring Match';
+
+      if (!m) return `
+        <div class="video-card">
+          <div class="video-header ${hdrCls}">
+            <span class="vtitle ${titCls}">${icon}</span>
+          </div>
+          <div class="no-video"><span>📹</span>No YouTube video available</div>
+        </div>`;
+
+      const vid = m.videos.find(v=>v.type==='youtube');
+      const matchLbl = compLevelLabel(m.comp_level, m.match_number, m.set_number??1);
+      const opp = m.side === 'red' ? 'blue' : 'red';
+      const oppScore = m.alliances[opp].score;
+
+      return `
+        <div class="video-card">
+          <div class="video-header ${hdrCls}">
+            <span class="vtitle ${titCls}">${icon}</span>
+            <span class="vscore ${scoCls}">${m.teamScore} pts</span>
+          </div>
+          <div class="video-details">${matchLbl} · ${m.event_key} · ${m.teamScore}–${oppScore}</div>
+          <a class="yt-thumb-wrap" href="https://www.youtube.com/watch?v=${vid.key}" target="_blank" rel="noopener">
+            <img src="https://i.ytimg.com/vi/${vid.key}/hqdefault.jpg" alt="Match thumbnail" />
+            <div class="yt-play"></div>
+          </a>
+        </div>`;
+    };
+
+    rightEl.innerHTML = makeCard(highest,'high') + makeCard(lowest,'low');
+  } else {
+    rightEl.innerHTML = `<div class="placeholder" style="height:100%"><span>🎬</span><p>No match data found for ${year}</p></div>`;
+  }
+
+  setStatus(`✓ Loaded team ${team} · ${year}`);
+}
+
+// ── EVENT MODE: scout every team at a competition ──────────────────────────
+function numOrNull(x) {
+  if (typeof x === 'number' || typeof x === 'string') {
+    const n = parseFloat(x);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+// Tries every EPA location we know of; accepts a single object or a list.
+function extractEpa(d) {
+  const row = Array.isArray(d) ? d[0] : d;
+  if (!row) return null;
+  const candidates = [
+    row?.epa?.total_points?.mean, row?.epa?.total_points,
+    row?.epa?.mean, row?.total_epa, row?.epa_end,
+    row?.epa?.stats?.end, row?.epa?.end
+  ];
+  for (const c of candidates) { const n = numOrNull(c); if (n != null) return n; }
+  return null;
+}
+
+// Statbotics with retries (network blips / rate limiting), 404 = no data.
+async function sbGet(path, tries = 3) {
+  for (let a = 1; a <= tries; a++) {
+    try {
+      const r = await fetch(SB_BASE + path);
+      if (r.ok) return await r.json();
+      if (r.status === 404) return null;
+      console.warn(`Statbotics ${r.status} on ${path} (attempt ${a})`);
+    } catch (err) {
+      console.warn(`Statbotics fetch failed on ${path} (attempt ${a})`, err);
+    }
+    await new Promise(res => setTimeout(res, 400 * a));
+  }
+  return null;
+}
+
+async function tbaSafe(path) {
+  try { return await tba(path, TBA_KEY); }
+  catch (err) { console.warn(err.message); return null; }
+}
+
+// Runs fn over items with at most `limit` in flight (avoids hammering the APIs).
+async function mapPool(items, limit, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (true) {
+      const i = next++;
+      if (i >= items.length) break;
+      out[i] = await fn(items[i], i);
+    }
+  }));
+  return out;
+}
+
+async function scoutEvent() {
+  const eventCode = document.getElementById('eventCode').value.trim();
+  if (!eventCode) { setStatus('Enter an event code', true); return; }
+
+  // Per-team data uses the year typed in the first section; only if that box
+  // is empty do we fall back to the year prefix of the event code.
+  const yearMatch = eventCode.match(/^(\d{4})/);
+  const year = document.getElementById('yearInput').value.trim() || (yearMatch ? yearMatch[1] : '');
+  if (!year) { setStatus('Enter a year', true); return; }
+
+  showEventMode();
+  const grid = document.getElementById('eventGrid');
+  grid.innerHTML = `<div class="loading-text" style="grid-column:1/-1">Fetching event roster for ${eventCode}…</div>`;
+  setStatus('Loading event…');
+
+  const [teamsR, eventInfoR] = await Promise.allSettled([
+    tba(`/event/${eventCode}/teams/simple`, TBA_KEY),
+    tba(`/event/${eventCode}`, TBA_KEY)
+  ]);
+
+  if (teamsR.status !== 'fulfilled' || !teamsR.value || teamsR.value.length === 0) {
+    grid.innerHTML = `<div class="placeholder" style="grid-column:1/-1"><span>🏟️</span><p>Could not load team list for event code "${eventCode}".<br>Double check it (e.g. 2026mitry).</p></div>`;
+    setStatus(`✗ Could not load event ${eventCode}`, true);
+    return;
+  }
+
+  const teams = teamsR.value;
+  const eventInfo = eventInfoR.status === 'fulfilled' ? eventInfoR.value : null;
+
+  let done = 0;
+  const progress = () => {
+    grid.innerHTML = `<div class="loading-text" style="grid-column:1/-1">Scouting ${year} data… ${done}/${teams.length} teams</div>`;
+  };
+  progress();
+
+  // Everything below is per team and for the chosen YEAR: EPA (Statbotics),
+  // robot photo, season matches (high/low score) and every competition attended.
+  const perTeam = await mapPool(teams, 5, async t => {
+    const teamKey = t.key;
+    const teamNum = t.team_number;
+
+    const [epaMain, media, seasonEvents, seasonStatuses, seasonMatches] = await Promise.all([
+      sbGet(`/team_year/${teamNum}/${year}`),
+      tbaSafe(`/team/${teamKey}/media/${year}`),
+      tbaSafe(`/team/${teamKey}/events/${year}/simple`),
+      tbaSafe(`/team/${teamKey}/events/${year}/statuses`),
+      tbaSafe(`/team/${teamKey}/matches/${year}`)
+    ]);
+
+    let epaVal = extractEpa(epaMain);
+    if (epaVal == null) {
+      // second route: plural endpoint filtered by team + year
+      epaVal = extractEpa(await sbGet(`/team_years?team=${teamNum}&year=${year}`, 2));
+    }
+
+    let imgSrc = null;
+    if (media) {
+      const imgTypes = ['cdphotothread','imgur','grabcad','instagram-image'];
+      const imgs = media.filter(m => imgTypes.includes(m.type));
+      const best = imgs.find(m => m.direct_url) ?? imgs.find(m => m.view_url);
+      imgSrc = best ? (best.direct_url ?? best.view_url) : null;
+    }
+
+    // High / low alliance score across the whole chosen season.
+    const scores = (seasonMatches || [])
+      .map(m => {
+        const side = m.alliances?.red?.team_keys?.includes(teamKey) ? 'red'
+                   : m.alliances?.blue?.team_keys?.includes(teamKey) ? 'blue' : null;
+        const s = side ? m.alliances[side]?.score : null;
+        return (typeof s === 'number' && s >= 0) ? s : null;
+      })
+      .filter(s => s != null);
+    const highScore = scores.length ? Math.max(...scores) : null;
+    const lowScore  = scores.length ? Math.min(...scores) : null;
+
+    // Every competition attended that season, with its status.
+    let comps = [];
+    if (seasonEvents) {
+      const filtered = seasonEvents.filter(e => e.event_type < 10);
+      const evts = (filtered.length ? filtered : seasonEvents)
+        .slice().sort((a,b) => new Date(a.start_date) - new Date(b.start_date));
+      comps = evts.map(ev => ({ ev, st: seasonStatuses?.[ev.key] ?? null }));
+      // Statuses loaded but no qualification rank => team was there for an
+      // award (e.g. Einstein/State Championship guest), not as a competitor.
+      if (seasonStatuses) comps = comps.filter(c => c.st?.qual?.ranking?.rank != null);
+    }
+
+    done++; progress();
+    return { teamNum, nickname: t.nickname, teamKey, epaVal, imgSrc, highScore, lowScore, comps };
+  });
+
+  // Rank by EPA. Teams without EPA (Statbotics unavailable for them) go after
+  // the EPA teams, ordered by their highest score. If nobody has EPA, the whole
+  // list is ordered by highest score.
+  const epaCount = perTeam.filter(p => p.epaVal != null).length;
+  const scoreCount = perTeam.filter(p => p.highScore != null).length;
+  const usingFallback = epaCount === 0;
+
+  const ranked = [...perTeam].sort((a, b) => {
+    if (a.epaVal != null && b.epaVal != null) return b.epaVal - a.epaVal;
+    if (a.epaVal != null) return -1;
+    if (b.epaVal != null) return 1;
+    if (a.highScore != null && b.highScore != null) return b.highScore - a.highScore;
+    if (a.highScore != null) return -1;
+    if (b.highScore != null) return 1;
+    return 0;
+  });
+
+  const eventTitle = eventInfo?.name ?? eventCode;
+
+  let html = `<div class="event-title-row">
+      <span class="et-name">${eventTitle}</span>
+      <span class="et-meta">${eventCode} · ${year} season data · ${ranked.length} teams · EPA for ${epaCount} · scores for ${scoreCount}</span>
+    </div>`;
+
+  if (usingFallback) {
+    html += `<div class="rank-fallback-note">⚠ No Statbotics EPA came back for any team, so teams are ranked by highest ${year} score instead. Open the browser console to see any failed requests.</div>`;
+  } else if (epaCount < ranked.length) {
+    html += `<div class="rank-fallback-note">Statbotics had no EPA for ${ranked.length - epaCount} team(s); they are listed after the EPA teams, ordered by highest score.</div>`;
+  }
+
+  html += ranked.map((p, i) => {
+    const epaDisplay = p.epaVal != null ? p.epaVal.toFixed(1) : 'N/A';
+
+    const imgHTML = p.imgSrc
+      ? `<img src="${p.imgSrc}" alt="Team ${p.teamNum} robot" onerror="this.parentElement.innerHTML='&lt;span class=&quot;ebot-noimg&quot;&gt;📷&lt;/span&gt;'" />`
+      : `<span class="ebot-noimg">📷</span>`;
+
+    const compsHTML = p.comps.length
+      ? p.comps.map(({ ev, st }) => {
+          const cRank  = st?.qual?.ranking?.rank ?? '—';
+          const cTotal = st?.qual?.num_teams ?? '';
+          const cRankStr = cTotal ? `${cRank}/${cTotal}` : `${cRank}`;
+          return `
+          <div class="ebot-comp-row">
+            <div class="ebot-comp-name">${ev.short_name ?? ev.name}</div>
+            <div class="ebot-comp-stats">
+              <span class="csv">Rank ${cRankStr}</span>
+              ${getAllianceBadge(st)}
+            </div>
+            <div class="ebot-comp-stats">
+              ${getPlayoffResult(st)}
+            </div>
+          </div>`;
+        }).join('')
+      : `<div class="ebot-comp-empty">No events found for ${year}</div>`;
+
+    return `
+    <div class="ebot-card">
+      <div class="ebot-rankbadge">#${i + 1}</div>
+      <div class="ebot-img-wrap">${imgHTML}</div>
+      <div>
+        <div class="ebot-team">Team ${p.teamNum}</div>
+        <div class="ebot-name">${p.nickname ?? ''}</div>
+      </div>
+      <div>
+        <div class="ebot-epa">${epaDisplay}</div>
+        <div class="ebot-epa-lbl">EPA · ${year}</div>
+      </div>
+      <div class="ebot-scorerow">
+        <div class="ebot-score-box high ${p.highScore==null?'empty':''}">
+          <div class="sv">${p.highScore ?? '—'}</div>
+          <div class="sl">High score</div>
+        </div>
+        <div class="ebot-score-box low ${p.lowScore==null?'empty':''}">
+          <div class="sv">${p.lowScore ?? '—'}</div>
+          <div class="sl">Low score</div>
+        </div>
+      </div>
+      <div class="ebot-comps">
+        <div class="ebot-comps-lbl">All ${year} competitions (${p.comps.length})</div>
+        ${compsHTML}
+      </div>
+    </div>`;
+  }).join('');
+
+  grid.innerHTML = html;
+  setStatus(`✓ ${ranked.length} teams · EPA ${epaCount} · scores ${scoreCount}`);
+}
+
+// Allow Enter key to trigger the relevant scout action based on focused field
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (document.activeElement && document.activeElement.id === 'eventCode') {
+    scoutEvent();
+  } else {
+    scout();
+  }
+});
+</script>
+</body>
+</html>
